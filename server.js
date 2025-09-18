@@ -1,7 +1,7 @@
 const express = require("express");
 
 const app = express();
-const PORT = 4000;
+const PORT = process.env.PORT || 4000;
 
 app.use(express.json());
 
@@ -18,20 +18,36 @@ app.get("/api/juices/:id", (req, res) => {
 });
 
 app.post("/api/juices", (req, res) => {
-    const { name, price, description, ingredients } = req.body;
-    if (!name || !price || !description || !ingredients) {
-      return res.status(400).json({ message: "Merci de remplir tous les champs, y compris les ingrédients" });
+  const { id, name, price, description, ingredients } = req.body;
+  if (!name || price === undefined || !description || !ingredients) {
+    return res.status(400).json({ message: "Merci de remplir tous les champs, y compris les ingrédients" });
+  }
+
+  let newId;
+  if (id !== undefined) {
+    const parsedId = parseInt(id);
+    if (Number.isNaN(parsedId) || parsedId <= 0) {
+      return res.status(400).json({ message: "L'id doit être un entier positif" });
     }
-    const newJuice = {
-      id: juices.length + 1,
-      name,
-      price,
-      description,
-      ingredients // <- nouveau champ
-    };
-    juices.push(newJuice);
-    res.status(201).json(newJuice);
-  });
+    if (juices.some(j => j.id === parsedId)) {
+      return res.status(409).json({ message: "Un jus avec cet id existe déjà" });
+    }
+    newId = parsedId;
+  } else {
+    const maxId = juices.reduce((max, j) => Math.max(max, j.id), 0);
+    newId = maxId + 1;
+  }
+
+  const newJuice = {
+    id: newId,
+    name,
+    price,
+    description,
+    ingredients
+  };
+  juices.push(newJuice);
+  res.status(201).json(newJuice);
+});
 
   app.put("/api/juices/:id", (req, res) => {
     const juice = juices.find(j => j.id === parseInt(req.params.id));
